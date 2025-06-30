@@ -2,6 +2,7 @@ package com.karanchuk.auratesttask.repository.action
 
 import com.google.gson.annotations.SerializedName
 import retrofit2.http.GET
+import java.time.DayOfWeek
 
 data class ApiAction(
     val type: String,
@@ -25,7 +26,7 @@ data class DomainAction(
     val type: DomainActionType?,
     val enabled: Boolean,
     val priority: Int,
-    val validDays: List<Int>,
+    val validDays: List<DayOfWeek>,
     val coolDown: Long,
 )
 
@@ -65,7 +66,7 @@ fun DbAction.toDomainAction(): DomainAction {
         type = type.toDomainActionType(),
         enabled = enabled,
         priority = priority,
-        validDays = validDays,
+        validDays = validDays.map { DayOfWeek.of(it + 1) },
         coolDown = coolDown,
     )
 }

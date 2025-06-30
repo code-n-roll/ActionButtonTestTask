@@ -11,10 +11,6 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.firstOrNull
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -48,7 +44,7 @@ class ActionViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(ActionUiState())
     val uiState = _uiState.asStateFlow()
 
-    private val _effects = Channel<ActionEffect>()
+    private val _effects = Channel<ActionEffect>(capacity = Channel.BUFFERED)
     val effects = _effects.receiveAsFlow()
 
     private val _state = MutableStateFlow(ActionState())
@@ -101,57 +97,54 @@ class ActionViewModel @Inject constructor(
         }
     }
 
+    fun onShowContactChooser() {
+        _effects.trySend(ActionEffect.ShowContactChooser)
+    }
+
     fun onButtonClick() = viewModelScope.launch {
-//        _effects.send(ActionEffect.ShowNotification) // DONE
-//        _effects.send(ActionEffect.ShowContactChooser)
-//        _effects.send(ActionEffect.ShowToast) // DONE
-//        _effects.send(ActionEffect.Animate360) // DONE
+//        _effects.trySend(ActionEffect.ShowNotification)
+//        _effects.trySend(ActionEffect.ShowContactChooser)
+//        _effects.trySend(ActionEffect.ShowToast)
+//        _effects.trySend(ActionEffect.Animate360)
 
 //        return@launch
 
         if (_state.value.actions.isEmpty()) {
             return@launch
             // TODO
-//            _effects.send(ActionEffect.ShowToast(""))
+//            _effects.trySend(ActionEffect.ShowToast(""))
         }
 
-        val targetAction = _state.map {
-            it.actions.filter { action -> action.enabled }
-        }.map {
-            val maxPriority = it.maxBy { action -> action.priority }
-            val topItems = it
-                .filter { it.priority == maxPriority.priority }
-
-                // check online status here before choosing from possible shuffled to maximize chance on to perform action
-                .filter { if (it.type is DomainActionType.Toast) uiState.value.isOnline else true }
-
-            when {
-                topItems.size == 1 -> topItems.firstOrNull()
-                topItems.size >= 2 -> topItems.shuffled().firstOrNull()
-                else -> null
-            }
-        }
-            .filterNotNull()
+        val targetAction = _state.value.actions
+            .filter { it.enabled }
             .filter { action ->
                 action.validDays
-                    .map { DayOfWeek.of(it + 1) }
-                    .any { dayOfWeek ->
-                        dayOfWeek == DayOfWeek.of(LocalDate.now().dayOfWeek.value)
-                    }
-            }.firstOrNull()
+                    .any { dayOfWeek -> dayOfWeek == DayOfWeek.of(LocalDate.now().dayOfWeek.value) }
+            }.let { actions ->
+                val maxPriority = actions.maxBy { action -> action.priority }.priority
+                val topActions = actions
+                    .filter { it.priority == maxPriority }
+                    .filter { if (it.type is DomainActionType.Toast) uiState.value.isOnline else true }
+
+                when {
+                    topActions.size == 1 -> topActions.firstOrNull()
+                    topActions.size >= 2 -> topActions.shuffled().firstOrNull()
+                    else -> null
+                }
+            }
 
         when (targetAction?.type) {
             DomainActionType.Animate360 -> {
-                _effects.send(ActionEffect.Animate360)
+                _effects.trySend(ActionEffect.Animate360)
             }
             DomainActionType.ContactChooser -> {
-                _effects.send(ActionEffect.ShowContactChooser)
+                _effects.trySend(ActionEffect.ShowContactChooser)
             }
             DomainActionType.Notification -> {
-                _effects.send(ActionEffect.ShowNotification)
+                _effects.trySend(ActionEffect.ShowNotification)
             }
             DomainActionType.Toast -> {
-                _effects.send(ActionEffect.ShowToast)
+                _effects.trySend(ActionEffect.ShowToast)
             }
             null -> {
 

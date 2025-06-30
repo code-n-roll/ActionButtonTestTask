@@ -3,6 +3,7 @@ package com.karanchuk.auratesttask.feature.action
 import android.Manifest
 import android.annotation.SuppressLint
 import android.os.Build
+import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -13,30 +14,82 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
-import androidx.core.app.ActivityCompat
-import androidx.core.app.ComponentActivity
-import com.karanchuk.auratesttask.common.hasPermission
+import androidx.navigation.NavController
+import com.karanchuk.auratesttask.common.callPhone
+import com.karanchuk.auratesttask.common.openAppSettings
 import com.karanchuk.auratesttask.common.openNotificationSettings
+import com.karanchuk.auratesttask.common.requestPermission
 import com.karanchuk.auratesttask.common.sendNotification
 
 @SuppressLint("RestrictedApi", "MissingPermission")
 @Composable
 fun ActionRoute(
-    vm: ActionViewModel
+    vm: ActionViewModel,
+    navController: NavController,
+    arguments: Bundle?,
 ) {
     val uiState by vm.uiState.collectAsState()
     val context = LocalContext.current
-    val activity = context as? ComponentActivity
     val buttonRotation = remember { Animatable(0f) }
 
-    val notificationLauncher = rememberLauncherForActivityResult(
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
         onResult = { granted ->
             if (granted) {
-                context.sendNotification()
+                context.sendNotification(navController = navController)
             }
         }
     )
+
+    val pickContactLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickContact(),
+        onResult = { contactUri ->
+            contactUri?.let {
+                context.callPhone(contactUri = it)
+            }
+        }
+    )
+
+    val callPhonePermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+        onResult = { granted ->
+            if (granted) {
+                pickContactLauncher.launch(null)
+            }
+        }
+    )
+
+    fun requestCallPermission() {
+        context.requestPermission(
+            permission = Manifest.permission.CALL_PHONE,
+            onPermissionGranted = {
+                pickContactLauncher.launch(null)
+            },
+            onRequestPermission = {
+                callPhonePermissionLauncher.launch(Manifest.permission.CALL_PHONE)
+            },
+            onShowRational = {
+                Toast.makeText(context, "Please grant phone permission!", Toast.LENGTH_SHORT).show()
+                context.openAppSettings()
+            }
+        )
+    }
+
+    val readContactPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+        onResult = { granted ->
+            if (granted) {
+                requestCallPermission()
+            }
+        }
+    )
+
+    LaunchedEffect(arguments) {
+        val isOpenContactChooser = arguments?.getBoolean("isOpenContactChooser") ?: false
+        if (isOpenContactChooser) {
+            vm.onShowContactChooser()
+        }
+    }
 
     LaunchedEffect(vm.effects) {
         vm.effects.collect { effect ->
@@ -47,27 +100,40 @@ fun ActionRoute(
                     )
                 }
                 ActionEffect.ShowContactChooser -> {
-                    // TODO: not implemented
+                    context.requestPermission(
+                        permission = Manifest.permission.READ_CONTACTS,
+                        onPermissionGranted = {
+                            requestCallPermission()
+                        },
+                        onRequestPermission = {
+                            readContactPermissionLauncher.launch(Manifest.permission.READ_CONTACTS)
+                        },
+                        onShowRational = {
+                            Toast.makeText(context, "Please grant contacts, phone permissions!", Toast.LENGTH_SHORT).show()
+                            context.openAppSettings()
+                        }
+                    )
                 }
                 ActionEffect.ShowNotification -> {
-                    if (context.hasPermission(Manifest.permission.POST_NOTIFICATIONS)) {
-                        context.sendNotification()
-                    } else {
-                        if (ActivityCompat.shouldShowRequestPermissionRationale(activity!!, Manifest.permission.POST_NOTIFICATIONS)) {
-                            Toast.makeText(context, "Please grant notification permission!", Toast.LENGTH_SHORT).show()
-                            context.openNotificationSettings()
-                        } else {
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                notificationLauncher.launch(
-    //                            arrayOf(
-                                    Manifest.permission.POST_NOTIFICATIONS
-    //                            )
-                                )
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        context.requestPermission(
+                            permission = Manifest.permission.POST_NOTIFICATIONS,
+                            onPermissionGranted = {
+                                context.sendNotification(navController)
+                            },
+                            onRequestPermission = {
+                                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            },
+                            onShowRational = {
+                                Toast.makeText(context, "Please grant notification permission!", Toast.LENGTH_SHORT).show()
+                                context.openNotificationSettings()
                             }
-                        }
+                        )
+                    } else {
+                        context.sendNotification(navController)
                     }
                 }
-                ActionEffect.ShowToast -> Toast.makeText(context, "Action is Notification!", Toast.LENGTH_SHORT).show()
+                ActionEffect.ShowToast -> Toast.makeText(context, "Action is Toast!", Toast.LENGTH_SHORT).show()
             }
         }
     }

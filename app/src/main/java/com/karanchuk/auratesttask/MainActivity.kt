@@ -12,6 +12,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.karanchuk.auratesttask.feature.action.ActionRoute
 import com.karanchuk.auratesttask.ui.theme.AuraTestTaskTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -30,30 +31,4 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
-}
-
-@Composable
-fun NavGraph() {
-    val navController = rememberNavController()
-    Scaffold(
-        modifier = Modifier,
-    ) { paddingValues ->
-        NavHost(
-            modifier = Modifier.padding(paddingValues),
-            navController = navController,
-            startDestination = AuraTestTaskDestinations.TEST_SCREEN_ROUTE
-        ) {
-            composable(AuraTestTaskDestinations.TEST_SCREEN_ROUTE) {
-                ActionRoute(vm = hiltViewModel(it))
-            }
-        }
-    }
-}
-
-private object AuraTestTaskScreens {
-    const val TEST_SCREEN = "test_screen"
-}
-
-object AuraTestTaskDestinations {
-    const val TEST_SCREEN_ROUTE = AuraTestTaskScreens.TEST_SCREEN
 }

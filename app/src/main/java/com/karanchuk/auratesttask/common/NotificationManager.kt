@@ -3,7 +3,6 @@ package com.karanchuk.auratesttask.common
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -12,7 +11,10 @@ import android.provider.Settings
 import androidx.annotation.RequiresPermission
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import com.karanchuk.auratesttask.MainActivity
+import androidx.core.os.bundleOf
+import androidx.navigation.NavController
+import androidx.navigation.NavDeepLinkBuilder
+import com.karanchuk.auratesttask.AuraTestTaskDestinations
 import com.karanchuk.auratesttask.R
 import timber.log.Timber
 
@@ -20,7 +22,7 @@ private const val CHANNEL_ID = "general_notification_id"
 private const val CHANNEL_NAME = "General Notifications"
 private const val NOTIFICATION_ID = 1001
 
-fun createNotificationChannel(context: Context) {
+fun Context.createNotificationChannel() {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
         val channel = NotificationChannel(
             CHANNEL_ID,
@@ -29,26 +31,21 @@ fun createNotificationChannel(context: Context) {
         ).apply {
             description = "General app notifications"
         }
-        context
-            .getSystemService(NotificationManager::class.java)
+        getSystemService(NotificationManager::class.java)
             .createNotificationChannel(channel)
     }
 }
 
 @RequiresPermission(Manifest.permission.POST_NOTIFICATIONS)
-fun Context.sendNotification() {
-    createNotificationChannel(this)
+fun Context.sendNotification(
+    navController: NavController,
+) {
+    createNotificationChannel()
 
-    val intent = Intent(this, MainActivity::class.java).apply {
-        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-    }
-    val pendingFlags = when {
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> PendingIntent.FLAG_IMMUTABLE
-        else -> 0
-    }
-    val pendingIntent = PendingIntent.getActivity(
-        this, 0, intent, pendingFlags
-    )
+    val pendingIntent = NavDeepLinkBuilder(this)
+        .setGraph(navController.graph)
+        .setDestination(AuraTestTaskDestinations.ACTION_SCREEN_ROUTE, args = bundleOf("isOpenContactChooser" to true))
+        .createPendingIntent()
 
     val notification = NotificationCompat.Builder(this, CHANNEL_ID)
         .setSmallIcon(R.drawable.ic_launcher_foreground)
@@ -73,6 +70,20 @@ fun Context.openNotificationSettings() {
         intent.action = Settings.ACTION_APPLICATION_DETAILS_SETTINGS
         intent.data = Uri.fromParts("package", packageName, null)
     }
+    try {
+        startActivity(intent)
+    } catch (e: Exception) {
+        Timber.e(e)
+    }
+}
+
+fun Context.openAppSettings() {
+    val intent = Intent()
+    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+    intent.action = Settings.ACTION_APPLICATION_DETAILS_SETTINGS
+    intent.data = Uri.fromParts("package", packageName, null)
+
     try {
         startActivity(intent)
     } catch (e: Exception) {
