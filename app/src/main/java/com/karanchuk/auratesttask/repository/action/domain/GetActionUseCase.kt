@@ -3,7 +3,6 @@ package com.karanchuk.auratesttask.repository.action.domain
 import com.karanchuk.auratesttask.repository.action.ActionRepository
 import com.karanchuk.auratesttask.repository.action.domain.model.DomainAction
 import com.karanchuk.auratesttask.repository.action.domain.model.DomainActionType
-import java.time.DayOfWeek
 import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -34,15 +33,14 @@ internal class GetActionUseCaseImpl @Inject constructor(
             return null
         }
 
+        val today = LocalDate.now().dayOfWeek
         val targetAction = actions
             .filter { it.enabled }
+            .filter { action -> action.validDays.any { dayOfWeek -> dayOfWeek == today } }
             .filter { action ->
-                action.validDays
-                    .any { dayOfWeek -> dayOfWeek == DayOfWeek.of(LocalDate.now().dayOfWeek.value) }
-            }.filter { action ->
                 val elapsedTimeFromLastUsed = System.currentTimeMillis() - action.lastUsed
-//                Timber.tag("karanchuk").d("elapsedTimeFromLastUsed: $elapsedTimeFromLastUsed, coolDown: ${action.coolDown}, lastUsed: ${action.lastUsed}, isCooldown: ${elapsedTimeFromLastUsed <= action.coolDown}")
-                elapsedTimeFromLastUsed > action.coolDown
+                val isCooldown = elapsedTimeFromLastUsed <= action.coolDown
+                !isCooldown
             }
             .takeIf { it.isNotEmpty() }
             ?.let { actions ->
