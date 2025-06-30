@@ -17,6 +17,18 @@ import javax.inject.Singleton
 
 interface NetworkConnectivityObserver {
     val isOnline: Flow<Boolean>
+
+    companion object {
+        fun create(
+            @IoDispatcher ioDispatcher: CoroutineDispatcher,
+            cm: ConnectivityManager,
+        ): NetworkConnectivityObserver {
+            return NetworkConnectivityObserverImpl(
+                ioDispatcher = ioDispatcher,
+                cm = cm,
+            )
+        }
+    }
 }
 
 @Singleton

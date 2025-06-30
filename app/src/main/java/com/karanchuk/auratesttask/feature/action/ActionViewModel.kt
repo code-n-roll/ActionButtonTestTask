@@ -1,11 +1,13 @@
 package com.karanchuk.auratesttask.feature.action
 
+import android.os.Bundle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.karanchuk.auratesttask.common.NetworkConnectivityObserver
 import com.karanchuk.auratesttask.repository.action.ActionRepository
 import com.karanchuk.auratesttask.repository.action.DomainAction
 import com.karanchuk.auratesttask.repository.action.DomainActionType
+import com.karanchuk.auratesttask.repository.action.GetActionUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,18 +16,16 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.time.DayOfWeek
-import java.time.LocalDate
 import javax.inject.Inject
 
 data class ActionUiState(
-    val isOnline: Boolean = false,
     val isLoading: Boolean = false,
     val isError: Boolean = false,
 )
 
 data class ActionState(
     val actions: List<DomainAction> = emptyList(),
+    val isOnline: Boolean = false,
 )
 
 sealed interface ActionEffect {
@@ -38,6 +38,7 @@ sealed interface ActionEffect {
 @HiltViewModel
 class ActionViewModel @Inject constructor(
     private val actionRepository: ActionRepository,
+    private val getActionUseCase: GetActionUseCase,
     private val networkConnectivityObserver: NetworkConnectivityObserver,
 ): ViewModel() {
 
@@ -58,7 +59,7 @@ class ActionViewModel @Inject constructor(
         viewModelScope.launch {
             networkConnectivityObserver.isOnline
                 .collectLatest { online ->
-                    _uiState.update {
+                    _state.update {
                         it.copy(isOnline = online)
                     }
                     if (online && _state.value.actions.isEmpty()) {
@@ -90,8 +91,11 @@ class ActionViewModel @Inject constructor(
         }
     }
 
-    fun onShowContactChooser() {
-        _effects.trySend(ActionEffect.ShowContactChooser)
+    fun handleArguments(arguments: Bundle?) {
+        val isOpenContactChooser = arguments?.getBoolean("isOpenContactChooser") ?: false
+        if (isOpenContactChooser) {
+            _effects.trySend(ActionEffect.ShowContactChooser)
+        }
     }
 
     fun onButtonClick() = viewModelScope.launch {
@@ -102,39 +106,10 @@ class ActionViewModel @Inject constructor(
 
 //        return@launch
 
-        if (_state.value.actions.isEmpty()) {
-            return@launch
-            // TODO
-//            _effects.trySend(ActionEffect.ShowToast(""))
-        }
-
-        val targetAction = _state.value.actions
-            .filter { it.enabled }
-            .filter { action ->
-                action.validDays
-                    .any { dayOfWeek -> dayOfWeek == DayOfWeek.of(LocalDate.now().dayOfWeek.value) }
-            }.filter { action ->
-                val diff = System.currentTimeMillis() - action.lastUsed
-//                Timber.tag("karanchuk").d("diff: $diff, coolDown: ${action.coolDown}, lastUsed: ${action.lastUsed}, isCooldown: ${diff <= action.coolDown}")
-                diff > action.coolDown
-            }
-            .takeIf { it.isNotEmpty() }
-            ?.let { actions ->
-                val maxPriority = actions.maxBy { action -> action.priority }.priority
-                val topActions = actions
-                    .filter { it.priority == maxPriority }
-                    .filter { if (it.type is DomainActionType.Toast) uiState.value.isOnline else true }
-
-                when {
-                    topActions.size == 1 -> topActions.firstOrNull()
-                    topActions.size >= 2 -> topActions.shuffled().firstOrNull()
-                    else -> null
-                }
-            }
-
-        targetAction?.type?.let {
-            actionRepository.updateActionLastUsed(it)
-        }
+        val targetAction = getActionUseCase.invoke(
+            actions = _state.value.actions,
+            isOnline = _state.value.isOnline
+        )
 
         when (targetAction?.type) {
             DomainActionType.Animate360 -> {

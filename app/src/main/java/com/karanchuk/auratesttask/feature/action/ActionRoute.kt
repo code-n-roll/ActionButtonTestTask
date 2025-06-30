@@ -85,10 +85,7 @@ fun ActionRoute(
     )
 
     LaunchedEffect(arguments) {
-        val isOpenContactChooser = arguments?.getBoolean("isOpenContactChooser") ?: false
-        if (isOpenContactChooser) {
-            vm.onShowContactChooser()
-        }
+        vm.handleArguments(arguments)
     }
 
     LaunchedEffect(vm.effects) {

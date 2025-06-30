@@ -4,7 +4,6 @@ import android.content.Context
 import android.net.ConnectivityManager
 import com.google.gson.Gson
 import com.karanchuk.auratesttask.common.NetworkConnectivityObserver
-import com.karanchuk.auratesttask.common.NetworkConnectivityObserverImpl
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -29,7 +28,7 @@ object CommonModule {
         @IoDispatcher ioDispatcher: CoroutineDispatcher,
         connectivityManager: ConnectivityManager
     ): NetworkConnectivityObserver {
-        return NetworkConnectivityObserverImpl(
+        return NetworkConnectivityObserver.create(
             ioDispatcher = ioDispatcher,
             cm = connectivityManager,
         )
