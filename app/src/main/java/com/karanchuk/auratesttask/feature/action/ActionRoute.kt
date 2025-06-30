@@ -69,7 +69,7 @@ fun ActionRoute(
                 callPhonePermissionLauncher.launch(Manifest.permission.CALL_PHONE)
             },
             onShowRational = {
-                Toast.makeText(context, "Please grant phone permission!", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, "Please grant phone permission!", Toast.LENGTH_LONG).show()
                 context.openAppSettings()
             }
         )
@@ -106,7 +106,7 @@ fun ActionRoute(
                             readContactPermissionLauncher.launch(Manifest.permission.READ_CONTACTS)
                         },
                         onShowRational = {
-                            Toast.makeText(context, "Please grant contacts, phone permissions!", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, "Please grant contacts, phone permissions!", Toast.LENGTH_LONG).show()
                             context.openAppSettings()
                         }
                     )
@@ -119,10 +119,10 @@ fun ActionRoute(
                                 context.sendNotification(navController)
                             },
                             onRequestPermission = {
-                                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                             },
                             onShowRational = {
-                                Toast.makeText(context, "Please grant notification permission!", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, "Please grant notification permission!", Toast.LENGTH_LONG).show()
                                 context.openNotificationSettings()
                             }
                         )

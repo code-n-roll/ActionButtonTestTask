@@ -52,9 +52,9 @@ class ActionViewModel @Inject constructor(
     private val _state = MutableStateFlow(ActionState())
 
     init {
+        observeState()
         observeNetwork()
         observeActions()
-        observeState()
     }
 
     private fun observeState() {
@@ -80,7 +80,7 @@ class ActionViewModel @Inject constructor(
 
     private fun loadConfig() {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true)}
+            _uiState.update { it.copy(isLoading = true, isError = false)}
             runCatching {
                 actionRepository.fetchActions()
             }.onSuccess {

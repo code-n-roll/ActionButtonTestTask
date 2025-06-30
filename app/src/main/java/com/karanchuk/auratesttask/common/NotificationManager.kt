@@ -49,7 +49,7 @@ fun Context.sendNotification(
 
     val notification = NotificationCompat.Builder(this, CHANNEL_ID)
         .setSmallIcon(R.drawable.ic_launcher_foreground)
-        .setContentText("Action is notification!")
+        .setContentText("Action is Notification!")
         .setContentIntent(pendingIntent)
         .setAutoCancel(true)
         .setPriority(NotificationCompat.PRIORITY_DEFAULT)
