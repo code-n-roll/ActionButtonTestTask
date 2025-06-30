@@ -2,7 +2,7 @@ package com.karanchuk.auratesttask.data
 
 import androidx.room.Database
 import androidx.room.RoomDatabase
-import com.karanchuk.auratesttask.repository.action.DbAction
+import com.karanchuk.auratesttask.repository.action.db.DbAction
 import com.karanchuk.auratesttask.repository.action.db.ActionDao
 
 @Database(

@@ -2,7 +2,7 @@ package com.karanchuk.auratesttask.di
 
 import com.karanchuk.auratesttask.BuildConfig
 import com.karanchuk.auratesttask.data.ApiConstants
-import com.karanchuk.auratesttask.repository.action.ActionApi
+import com.karanchuk.auratesttask.repository.action.api.ActionService
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -43,9 +43,9 @@ object NetworkModule {
 
     @Singleton
     @Provides
-    fun provideActionApi(
+    fun provideActionService(
         retrofit: Retrofit
-    ): ActionApi {
-        return retrofit.create(ActionApi::class.java)
+    ): ActionService {
+        return retrofit.create(ActionService::class.java)
     }
 }

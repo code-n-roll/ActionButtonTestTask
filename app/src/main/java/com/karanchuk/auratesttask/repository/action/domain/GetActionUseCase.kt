@@ -1,5 +1,8 @@
-package com.karanchuk.auratesttask.repository.action
+package com.karanchuk.auratesttask.repository.action.domain
 
+import com.karanchuk.auratesttask.repository.action.ActionRepository
+import com.karanchuk.auratesttask.repository.action.domain.model.DomainAction
+import com.karanchuk.auratesttask.repository.action.domain.model.DomainActionType
 import java.time.DayOfWeek
 import java.time.LocalDate
 import javax.inject.Inject

@@ -2,6 +2,12 @@ package com.karanchuk.auratesttask.repository.action
 
 import com.karanchuk.auratesttask.di.IoDispatcher
 import com.karanchuk.auratesttask.repository.action.db.ActionDao
+import com.karanchuk.auratesttask.repository.action.api.ActionService
+import com.karanchuk.auratesttask.repository.action.domain.model.DomainAction
+import com.karanchuk.auratesttask.repository.action.domain.model.DomainActionType
+import com.karanchuk.auratesttask.repository.action.mappers.toDbActionList
+import com.karanchuk.auratesttask.repository.action.mappers.toDbActionType
+import com.karanchuk.auratesttask.repository.action.mappers.toDomainActionList
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -19,12 +25,12 @@ interface ActionRepository {
 
     companion object {
         internal fun create(
-            actionApi: ActionApi,
+            actionService: ActionService,
             ioDispatcher: CoroutineDispatcher,
             actionDao: ActionDao,
         ): ActionRepositoryImpl {
             return ActionRepositoryImpl(
-                actionApi = actionApi,
+                actionService = actionService,
                 ioDispatcher = ioDispatcher,
                 actionDao = actionDao,
             )
@@ -34,7 +40,7 @@ interface ActionRepository {
 
 @Singleton
 internal class ActionRepositoryImpl @Inject constructor(
-    private val actionApi: ActionApi,
+    private val actionService: ActionService,
     private val actionDao: ActionDao,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher
 ) : ActionRepository {
@@ -47,7 +53,7 @@ internal class ActionRepositoryImpl @Inject constructor(
 
     override suspend fun fetchActions() {
         withContext(ioDispatcher) {
-            val apiActions = actionApi.getButtonToActionConfig()
+            val apiActions = actionService.getButtonToActionConfig()
             val oldDbActions = actionDao.getActions()
             val newDbActions = apiActions.toDbActionList()
             if (oldDbActions.isEmpty()) {

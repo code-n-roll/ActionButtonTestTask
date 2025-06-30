@@ -5,9 +5,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.karanchuk.auratesttask.common.NetworkConnectivityObserver
 import com.karanchuk.auratesttask.repository.action.ActionRepository
-import com.karanchuk.auratesttask.repository.action.DomainAction
-import com.karanchuk.auratesttask.repository.action.DomainActionType
-import com.karanchuk.auratesttask.repository.action.GetActionUseCase
+import com.karanchuk.auratesttask.repository.action.domain.model.DomainAction
+import com.karanchuk.auratesttask.repository.action.domain.model.DomainActionType
+import com.karanchuk.auratesttask.repository.action.domain.GetActionUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow

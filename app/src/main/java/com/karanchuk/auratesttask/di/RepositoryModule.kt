@@ -1,6 +1,6 @@
 package com.karanchuk.auratesttask.di
 
-import com.karanchuk.auratesttask.repository.action.ActionApi
+import com.karanchuk.auratesttask.repository.action.api.ActionService
 import com.karanchuk.auratesttask.repository.action.ActionRepository
 import com.karanchuk.auratesttask.repository.action.db.ActionDao
 import dagger.Module
@@ -15,12 +15,12 @@ class RepositoryModule {
 
     @Provides
     fun providesActionRepository(
-        actionApi: ActionApi,
+        actionService: ActionService,
         @IoDispatcher ioDispatcher: CoroutineDispatcher,
         actionDao: ActionDao,
     ): ActionRepository {
         return ActionRepository.create(
-            actionApi = actionApi,
+            actionService = actionService,
             ioDispatcher = ioDispatcher,
             actionDao = actionDao,
         )
