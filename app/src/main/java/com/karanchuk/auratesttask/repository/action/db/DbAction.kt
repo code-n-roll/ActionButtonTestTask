@@ -10,10 +10,12 @@ import java.time.DayOfWeek
 )
 @TypeConverters(ActionConverter::class)
 data class DbAction(
-    @PrimaryKey val type: String,
+    @PrimaryKey(autoGenerate = true) val id: Int,
+    val apiType: String,
+    val domainType: String,
     val enabled: Boolean,
     val priority: Int,
     val validDays: List<DayOfWeek>,
-    val coolDown: Long,
-    val lastUsed: Long = 0,
+    val coolDownDurationMs: Long,
+    val lastUsedTimestampMs: Long,
 )

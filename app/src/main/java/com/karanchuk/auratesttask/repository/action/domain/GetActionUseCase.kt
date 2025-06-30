@@ -40,9 +40,9 @@ internal class GetActionUseCaseImpl @Inject constructor(
                 action.validDays
                     .any { dayOfWeek -> dayOfWeek == DayOfWeek.of(LocalDate.now().dayOfWeek.value) }
             }.filter { action ->
-                val diff = System.currentTimeMillis() - action.lastUsed
-//                Timber.tag("karanchuk").d("diff: $diff, coolDown: ${action.coolDown}, lastUsed: ${action.lastUsed}, isCooldown: ${diff <= action.coolDown}")
-                diff > action.coolDown
+                val elapsedTimeFromLastUsed = System.currentTimeMillis() - action.lastUsed
+//                Timber.tag("karanchuk").d("elapsedTimeFromLastUsed: $elapsedTimeFromLastUsed, coolDown: ${action.coolDown}, lastUsed: ${action.lastUsed}, isCooldown: ${elapsedTimeFromLastUsed <= action.coolDown}")
+                elapsedTimeFromLastUsed > action.coolDown
             }
             .takeIf { it.isNotEmpty() }
             ?.let { actions ->
@@ -58,7 +58,7 @@ internal class GetActionUseCaseImpl @Inject constructor(
                 }
             }
 
-        targetAction?.type?.let {
+        targetAction?.id?.let {
             actionRepository.updateActionLastUsed(it)
         }
 

@@ -12,8 +12,8 @@ interface ActionDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertActions(dbActions: List<DbAction>)
 
-    @Query("UPDATE action_table SET lastUsed = :lastUsed WHERE type = :type")
-    suspend fun updateActionLastUsed(type: String, lastUsed: Long)
+    @Query("UPDATE action_table SET lastUsedTimestampMs = :lastUsed WHERE id = :id")
+    suspend fun updateActionLastUsed(id: Int, lastUsed: Long)
 
     @Query("SELECT * FROM action_table")
     fun observeActions(): Flow<List<DbAction>>

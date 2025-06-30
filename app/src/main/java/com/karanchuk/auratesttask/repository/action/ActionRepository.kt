@@ -1,12 +1,10 @@
 package com.karanchuk.auratesttask.repository.action
 
 import com.karanchuk.auratesttask.di.IoDispatcher
-import com.karanchuk.auratesttask.repository.action.db.ActionDao
 import com.karanchuk.auratesttask.repository.action.api.ActionService
+import com.karanchuk.auratesttask.repository.action.db.ActionDao
 import com.karanchuk.auratesttask.repository.action.domain.model.DomainAction
-import com.karanchuk.auratesttask.repository.action.domain.model.DomainActionType
 import com.karanchuk.auratesttask.repository.action.mappers.toDbActionList
-import com.karanchuk.auratesttask.repository.action.mappers.toDbActionType
 import com.karanchuk.auratesttask.repository.action.mappers.toDomainActionList
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
@@ -21,7 +19,7 @@ interface ActionRepository {
 
     fun observeActions(): Flow<List<DomainAction>>
 
-    suspend fun updateActionLastUsed(type: DomainActionType)
+    suspend fun updateActionLastUsed(id: Int)
 
     companion object {
         internal fun create(
@@ -55,23 +53,17 @@ internal class ActionRepositoryImpl @Inject constructor(
         withContext(ioDispatcher) {
             val apiActions = actionService.getButtonToActionConfig()
             val oldDbActions = actionDao.getActions()
-            val newDbActions = apiActions.toDbActionList()
-            if (oldDbActions.isEmpty()) {
-                actionDao.insertActions(newDbActions)
-            } else {
-                actionDao.insertActions(
-                    newDbActions.map {
-                        it.copy(lastUsed = oldDbActions.firstOrNull { old -> old.type == it.type }?.lastUsed ?: 0)
-                    }
-                )
-            }
+            val newDbActions = apiActions.toDbActionList(
+                existingDbActionMap = oldDbActions.associateBy { it.apiType }
+            )
+            actionDao.insertActions(newDbActions)
         }
     }
 
-    override suspend fun updateActionLastUsed(type: DomainActionType) {
+    override suspend fun updateActionLastUsed(id: Int) {
         withContext(ioDispatcher) {
             actionDao.updateActionLastUsed(
-                type = type.toDbActionType(),
+                id = id,
                 lastUsed = System.currentTimeMillis()
             )
         }
