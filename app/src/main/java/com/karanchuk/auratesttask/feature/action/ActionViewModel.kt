@@ -84,15 +84,8 @@ class ActionViewModel @Inject constructor(
     private fun observeActions() {
         viewModelScope.launch {
             actionRepository.observeActions()
-                .onFailure {
-                    // TODO: throw and handle error
-//                    Timber.e(it)
-//                    _effects.send(ActionEffect.ShowToast)
-                }
-                .onSuccess {
-                    it.collect { actions ->
-                        _state.update { it.copy(actions = actions) }
-                    }
+                .collect { actions ->
+                    _state.update { it.copy(actions = actions) }
                 }
         }
     }
@@ -120,7 +113,13 @@ class ActionViewModel @Inject constructor(
             .filter { action ->
                 action.validDays
                     .any { dayOfWeek -> dayOfWeek == DayOfWeek.of(LocalDate.now().dayOfWeek.value) }
-            }.let { actions ->
+            }.filter { action ->
+                val diff = System.currentTimeMillis() - action.lastUsed
+//                Timber.tag("karanchuk").d("diff: $diff, coolDown: ${action.coolDown}, lastUsed: ${action.lastUsed}, isCooldown: ${diff <= action.coolDown}")
+                diff > action.coolDown
+            }
+            .takeIf { it.isNotEmpty() }
+            ?.let { actions ->
                 val maxPriority = actions.maxBy { action -> action.priority }.priority
                 val topActions = actions
                     .filter { it.priority == maxPriority }
@@ -132,6 +131,10 @@ class ActionViewModel @Inject constructor(
                     else -> null
                 }
             }
+
+        targetAction?.type?.let {
+            actionRepository.updateActionLastUsed(it)
+        }
 
         when (targetAction?.type) {
             DomainActionType.Animate360 -> {

@@ -1,16 +1,9 @@
 package com.karanchuk.auratesttask.repository.action
 
-import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.stringPreferencesKey
-import com.google.gson.Gson
-import com.google.gson.reflect.TypeToken
-import com.karanchuk.auratesttask.di.ACTION_STORAGE_KEY_ACTIONS
 import com.karanchuk.auratesttask.di.IoDispatcher
+import com.karanchuk.auratesttask.repository.action.db.ActionDao
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -20,53 +13,61 @@ interface ActionRepository {
 
     suspend fun fetchActions()
 
-    fun observeActions(): Result<Flow<List<DomainAction>>>
+    fun observeActions(): Flow<List<DomainAction>>
+
+    suspend fun updateActionLastUsed(type: DomainActionType)
 
     companion object {
-        fun create(
+        internal fun create(
             actionApi: ActionApi,
-            gson: Gson,
-            dataStore: DataStore<Preferences>,
             ioDispatcher: CoroutineDispatcher,
+            actionDao: ActionDao,
         ): ActionRepositoryImpl {
             return ActionRepositoryImpl(
                 actionApi = actionApi,
-                store = dataStore,
-                gson = gson,
-                ioDispatcher = ioDispatcher
+                ioDispatcher = ioDispatcher,
+                actionDao = actionDao,
             )
         }
     }
 }
 
 @Singleton
-class ActionRepositoryImpl @Inject constructor(
+internal class ActionRepositoryImpl @Inject constructor(
     private val actionApi: ActionApi,
-    private val store: DataStore<Preferences>,
-    private val gson: Gson,
+    private val actionDao: ActionDao,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher
 ) : ActionRepository {
 
-    private val typeToken = object : TypeToken<List<DbAction>>() {}.type
-
-    override fun observeActions(): Result<Flow<List<DomainAction>>> {
-        return runCatching {
-            store.data.map { preferences ->
-                val json = preferences[stringPreferencesKey(ACTION_STORAGE_KEY_ACTIONS)] ?: return@map null
-                val dbActions: List<DbAction> = gson.fromJson(json, typeToken)
-                dbActions.toDomainActionList()
-            }.filterNotNull()
+    override fun observeActions(): Flow<List<DomainAction>> {
+        return actionDao.observeActions().map {
+            it.toDomainActionList()
         }
     }
 
     override suspend fun fetchActions() {
         withContext(ioDispatcher) {
             val apiActions = actionApi.getButtonToActionConfig()
-            val dbActions = apiActions.toDbActionList()
-            val json = gson.toJson(dbActions, typeToken)
-            store.edit {
-                it[stringPreferencesKey(ACTION_STORAGE_KEY_ACTIONS)] = json
+            val oldDbActions = actionDao.getActions()
+            val newDbActions = apiActions.toDbActionList()
+            if (oldDbActions.isEmpty()) {
+                actionDao.insertActions(newDbActions)
+            } else {
+                actionDao.insertActions(
+                    newDbActions.map {
+                        it.copy(lastUsed = oldDbActions.firstOrNull { old -> old.type == it.type }?.lastUsed ?: 0)
+                    }
+                )
             }
+        }
+    }
+
+    override suspend fun updateActionLastUsed(type: DomainActionType) {
+        withContext(ioDispatcher) {
+            actionDao.updateActionLastUsed(
+                type = type.toDbActionType(),
+                lastUsed = System.currentTimeMillis()
+            )
         }
     }
 }

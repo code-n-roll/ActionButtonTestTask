@@ -1,10 +1,8 @@
 package com.karanchuk.auratesttask.di
 
-import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.Preferences
-import com.google.gson.Gson
 import com.karanchuk.auratesttask.repository.action.ActionApi
 import com.karanchuk.auratesttask.repository.action.ActionRepository
+import com.karanchuk.auratesttask.repository.action.db.ActionDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -18,15 +16,13 @@ class RepositoryModule {
     @Provides
     fun providesActionRepository(
         actionApi: ActionApi,
-        gson: Gson,
-        dataStore: DataStore<Preferences>,
         @IoDispatcher ioDispatcher: CoroutineDispatcher,
+        actionDao: ActionDao,
     ): ActionRepository {
         return ActionRepository.create(
             actionApi = actionApi,
-            gson = gson,
-            dataStore = dataStore,
-            ioDispatcher = ioDispatcher
+            ioDispatcher = ioDispatcher,
+            actionDao = actionDao,
         )
     }
 }

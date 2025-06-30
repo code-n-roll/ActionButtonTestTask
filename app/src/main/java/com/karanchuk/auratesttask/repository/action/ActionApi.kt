@@ -1,6 +1,10 @@
 package com.karanchuk.auratesttask.repository.action
 
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+import androidx.room.TypeConverters
 import com.google.gson.annotations.SerializedName
+import com.karanchuk.auratesttask.repository.action.db.ActionConverter
 import retrofit2.http.GET
 import java.time.DayOfWeek
 
@@ -14,12 +18,17 @@ data class ApiAction(
     val coolDown: Long,
 )
 
+@Entity(
+    tableName = "action_table",
+)
+@TypeConverters(ActionConverter::class)
 data class DbAction(
-    val type: String,
+    @PrimaryKey val type: String,
     val enabled: Boolean,
     val priority: Int,
-    val validDays: List<Int>,
+    val validDays: List<DayOfWeek>,
     val coolDown: Long,
+    val lastUsed: Long = 0,
 )
 
 data class DomainAction(
@@ -28,6 +37,7 @@ data class DomainAction(
     val priority: Int,
     val validDays: List<DayOfWeek>,
     val coolDown: Long,
+    val lastUsed: Long,
 )
 
 sealed interface DomainActionType {
@@ -37,12 +47,21 @@ sealed interface DomainActionType {
     data object Notification : DomainActionType
 }
 
+fun DomainActionType.toDbActionType(): String {
+    return when (this) {
+        DomainActionType.Animate360 -> "animation"
+        DomainActionType.Toast -> "toast"
+        DomainActionType.ContactChooser -> "call"
+        DomainActionType.Notification -> "notification"
+    }
+}
+
 fun ApiAction.toDbAction(): DbAction {
     return DbAction(
         type = type,
         enabled = enabled,
         priority = priority,
-        validDays = validDays,
+        validDays = validDays.map { DayOfWeek.of(it + 1) },
         coolDown = coolDown,
     )
 }
@@ -66,8 +85,9 @@ fun DbAction.toDomainAction(): DomainAction {
         type = type.toDomainActionType(),
         enabled = enabled,
         priority = priority,
-        validDays = validDays.map { DayOfWeek.of(it + 1) },
+        validDays = validDays,
         coolDown = coolDown,
+        lastUsed = lastUsed,
     )
 }
 
