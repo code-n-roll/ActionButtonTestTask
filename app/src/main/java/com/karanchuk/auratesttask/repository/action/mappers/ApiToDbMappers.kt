@@ -1,7 +1,7 @@
 package com.karanchuk.auratesttask.repository.action.mappers
 
-import com.karanchuk.auratesttask.repository.action.db.DbAction
 import com.karanchuk.auratesttask.repository.action.api.model.ApiAction
+import com.karanchuk.auratesttask.repository.action.db.DbAction
 import java.time.DayOfWeek
 
 fun List<ApiAction>.toDbActionList(): List<DbAction> {

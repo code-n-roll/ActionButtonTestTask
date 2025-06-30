@@ -24,7 +24,6 @@ object CommonModule {
 
     @Provides
     fun provideNetworkConnectivityObserver(
-        @ApplicationContext context: Context,
         @IoDispatcher ioDispatcher: CoroutineDispatcher,
         connectivityManager: ConnectivityManager
     ): NetworkConnectivityObserver {

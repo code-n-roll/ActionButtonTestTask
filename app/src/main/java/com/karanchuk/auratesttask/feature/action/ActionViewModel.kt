@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import timber.log.Timber
 import javax.inject.Inject
 
 data class ActionUiState(
@@ -53,6 +54,17 @@ class ActionViewModel @Inject constructor(
     init {
         observeNetwork()
         observeActions()
+        observeState()
+    }
+
+    private fun observeState() {
+        viewModelScope.launch {
+            _state.collectLatest { state ->
+                if (state.isOnline && state.actions.isEmpty()) {
+                    loadConfig()
+                }
+            }
+        }
     }
 
     private fun observeNetwork() {
@@ -61,9 +73,6 @@ class ActionViewModel @Inject constructor(
                 .collectLatest { online ->
                     _state.update {
                         it.copy(isOnline = online)
-                    }
-                    if (online && _state.value.actions.isEmpty()) {
-                        loadConfig()
                     }
                 }
         }
@@ -77,6 +86,7 @@ class ActionViewModel @Inject constructor(
             }.onSuccess {
                 _uiState.update { it.copy(isLoading = false, isError = false)}
             }.onFailure {
+                Timber.e(it)
                 _uiState.update { it.copy(isLoading = false, isError = true)}
             }
         }
