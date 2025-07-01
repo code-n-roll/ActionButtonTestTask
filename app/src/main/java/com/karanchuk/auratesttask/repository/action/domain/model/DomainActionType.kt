@@ -14,9 +14,9 @@ sealed interface DomainActionType {
         fun fromString(value: String?): DomainActionType {
             return when (value?.trim()) {
                 Animate360.typeName -> Animate360
-                Toast.typeName -> Animate360
-                ContactChooser.typeName -> Animate360
-                Notification.typeName -> Animate360
+                Toast.typeName -> Toast
+                ContactChooser.typeName -> ContactChooser
+                Notification.typeName -> Notification
                 else -> Unknown
             }
         }
