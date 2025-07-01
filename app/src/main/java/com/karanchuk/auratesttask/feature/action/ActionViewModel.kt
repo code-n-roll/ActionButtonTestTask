@@ -29,6 +29,7 @@ data class ActionUiState(
 data class ActionState(
     val actions: List<DomainAction> = emptyList(),
     val isOnline: Boolean = false,
+    val currentAction: DomainAction? = null,
 )
 
 sealed interface ActionEffect {
@@ -119,12 +120,13 @@ class ActionViewModel @Inject constructor(
 
 //        return@launch
 
-        val targetAction = getActionUseCase.invoke(
+        val currentAction = getActionUseCase.invoke(
             actions = _state.value.actions,
             isOnline = _state.value.isOnline
         )
+        _state.update { it.copy(currentAction = currentAction) }
 
-        when (targetAction?.type) {
+        when (currentAction?.type) {
             DomainActionType.Animate360 -> {
                 _effects.trySend(ActionEffect.Animate360)
             }
@@ -147,12 +149,10 @@ class ActionViewModel @Inject constructor(
     }
 
     fun onActionCompleted() = viewModelScope.launch {
-        val targetAction = getActionUseCase.invoke(
-            actions = _state.value.actions,
-            isOnline = _state.value.isOnline
-        )
-        targetAction?.id?.let {
+        val currentActionId = _state.value.currentAction?.id
+        currentActionId?.let {
             saveActionUsedUseCase.invoke(it)
         }
+        _state.update { it.copy(currentAction = null) }
     }
 }
