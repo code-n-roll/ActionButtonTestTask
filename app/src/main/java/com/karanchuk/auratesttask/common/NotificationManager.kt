@@ -3,6 +3,7 @@ package com.karanchuk.auratesttask.common
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -11,10 +12,6 @@ import android.provider.Settings
 import androidx.annotation.RequiresPermission
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import androidx.core.os.bundleOf
-import androidx.navigation.NavController
-import androidx.navigation.NavDeepLinkBuilder
-import com.karanchuk.auratesttask.AuraTestTaskDestinations
 import com.karanchuk.auratesttask.R
 import timber.log.Timber
 
@@ -38,18 +35,14 @@ fun Context.createNotificationChannel() {
 
 @RequiresPermission(Manifest.permission.POST_NOTIFICATIONS)
 fun Context.sendNotification(
-    navController: NavController,
+    pendingIntent: PendingIntent?,
+    notificationText: String = "Action is Notification!"
 ) {
     createNotificationChannel()
 
-    val pendingIntent = NavDeepLinkBuilder(this)
-        .setGraph(navController.graph)
-        .setDestination(AuraTestTaskDestinations.ACTION_SCREEN_ROUTE, args = bundleOf("isOpenContactChooser" to true))
-        .createPendingIntent()
-
     val notification = NotificationCompat.Builder(this, CHANNEL_ID)
         .setSmallIcon(R.drawable.ic_launcher_foreground)
-        .setContentText("Action is Notification!")
+        .setContentText(notificationText)
         .setContentIntent(pendingIntent)
         .setAutoCancel(true)
         .setPriority(NotificationCompat.PRIORITY_DEFAULT)

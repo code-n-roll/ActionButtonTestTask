@@ -43,3 +43,7 @@ private object AuraTestTaskScreens {
 object AuraTestTaskDestinations {
     const val ACTION_SCREEN_ROUTE = AuraTestTaskScreens.ACTION_SCREEN
 }
+
+object ActionScreenDestinationArgs {
+    const val IS_OPEN_CONTACT_CHOOSER = "isOpenContactChooser"
+}

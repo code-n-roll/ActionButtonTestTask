@@ -3,6 +3,7 @@ package com.karanchuk.auratesttask.feature.action
 import android.os.Bundle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.karanchuk.auratesttask.ActionScreenDestinationArgs
 import com.karanchuk.auratesttask.common.NetworkConnectivityObserver
 import com.karanchuk.auratesttask.repository.action.ActionRepository
 import com.karanchuk.auratesttask.repository.action.domain.GetActionUseCase
@@ -102,7 +103,7 @@ class ActionViewModel @Inject constructor(
     }
 
     fun handleArguments(arguments: Bundle?) {
-        val isOpenContactChooser = arguments?.getBoolean("isOpenContactChooser") ?: false
+        val isOpenContactChooser = arguments?.getBoolean(ActionScreenDestinationArgs.IS_OPEN_CONTACT_CHOOSER) ?: false
         if (isOpenContactChooser) {
             _effects.trySend(ActionEffect.ShowContactChooser)
         }

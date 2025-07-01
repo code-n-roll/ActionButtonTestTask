@@ -14,14 +14,18 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.os.bundleOf
 import androidx.navigation.NavController
+import androidx.navigation.NavDeepLinkBuilder
+import com.karanchuk.auratesttask.ActionScreenDestinationArgs
+import com.karanchuk.auratesttask.AuraTestTaskDestinations
 import com.karanchuk.auratesttask.common.callPhone
 import com.karanchuk.auratesttask.common.openAppSettings
 import com.karanchuk.auratesttask.common.openNotificationSettings
 import com.karanchuk.auratesttask.common.requestPermission
 import com.karanchuk.auratesttask.common.sendNotification
 
-@SuppressLint("RestrictedApi", "MissingPermission")
+@SuppressLint("MissingPermission")
 @Composable
 fun ActionRoute(
     vm: ActionViewModel,
@@ -32,11 +36,21 @@ fun ActionRoute(
     val context = LocalContext.current
     val buttonRotation = remember { Animatable(0f) }
 
+    val pendingIntent = NavDeepLinkBuilder(context)
+        .setGraph(navController.graph)
+        .setDestination(
+            destRoute = AuraTestTaskDestinations.ACTION_SCREEN_ROUTE,
+            args = bundleOf(
+                ActionScreenDestinationArgs.IS_OPEN_CONTACT_CHOOSER to true,
+            )
+        )
+        .createPendingIntent()
+
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
         onResult = { granted ->
             if (granted) {
-                context.sendNotification(navController = navController)
+                context.sendNotification(pendingIntent = pendingIntent)
             }
         }
     )
@@ -116,7 +130,7 @@ fun ActionRoute(
                         context.requestPermission(
                             permission = Manifest.permission.POST_NOTIFICATIONS,
                             onPermissionGranted = {
-                                context.sendNotification(navController)
+                                context.sendNotification(pendingIntent = pendingIntent)
                             },
                             onRequestPermission = {
                                 notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -127,7 +141,7 @@ fun ActionRoute(
                             }
                         )
                     } else {
-                        context.sendNotification(navController)
+                        context.sendNotification(pendingIntent = pendingIntent)
                     }
                 }
                 ActionEffect.ShowToast -> Toast.makeText(context, "Action is Toast!", Toast.LENGTH_SHORT).show()
