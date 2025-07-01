@@ -36,15 +36,17 @@ fun ActionRoute(
     val context = LocalContext.current
     val buttonRotation = remember { Animatable(0f) }
 
-    val pendingIntent = NavDeepLinkBuilder(context)
-        .setGraph(navController.graph)
-        .setDestination(
-            destRoute = AuraTestTaskDestinations.ACTION_SCREEN_ROUTE,
-            args = bundleOf(
-                ActionScreenDestinationArgs.IS_OPEN_CONTACT_CHOOSER to true,
+    val pendingIntent = remember(context, navController.graph) {
+        NavDeepLinkBuilder(context)
+            .setGraph(navController.graph)
+            .setDestination(
+                destRoute = AuraTestTaskDestinations.ACTION_SCREEN_ROUTE,
+                args = bundleOf(
+                    ActionScreenDestinationArgs.IS_OPEN_CONTACT_CHOOSER to true,
+                )
             )
-        )
-        .createPendingIntent()
+            .createPendingIntent()
+    }
 
     fun sendNotification() {
         context.sendNotification(pendingIntent = pendingIntent)
