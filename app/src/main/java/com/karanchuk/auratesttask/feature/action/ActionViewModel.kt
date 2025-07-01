@@ -7,6 +7,7 @@ import com.karanchuk.auratesttask.ActionScreenDestinationArgs
 import com.karanchuk.auratesttask.common.NetworkConnectivityObserver
 import com.karanchuk.auratesttask.repository.action.ActionRepository
 import com.karanchuk.auratesttask.repository.action.domain.GetActionUseCase
+import com.karanchuk.auratesttask.repository.action.domain.SaveActionUsedUseCase
 import com.karanchuk.auratesttask.repository.action.domain.model.DomainAction
 import com.karanchuk.auratesttask.repository.action.domain.model.DomainActionType
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -41,6 +42,7 @@ sealed interface ActionEffect {
 class ActionViewModel @Inject constructor(
     private val actionRepository: ActionRepository,
     private val getActionUseCase: GetActionUseCase,
+    private val saveActionUsedUseCase: SaveActionUsedUseCase,
     private val networkConnectivityObserver: NetworkConnectivityObserver,
 ): ViewModel() {
 
@@ -141,6 +143,16 @@ class ActionViewModel @Inject constructor(
             null -> {
 
             }
+        }
+    }
+
+    fun onActionCompleted() = viewModelScope.launch {
+        val targetAction = getActionUseCase.invoke(
+            actions = _state.value.actions,
+            isOnline = _state.value.isOnline
+        )
+        targetAction?.id?.let {
+            saveActionUsedUseCase.invoke(it)
         }
     }
 }

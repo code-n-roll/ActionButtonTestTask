@@ -46,11 +46,16 @@ fun ActionRoute(
         )
         .createPendingIntent()
 
+    fun sendNotification() {
+        context.sendNotification(pendingIntent = pendingIntent)
+        vm.onActionCompleted()
+    }
+
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
         onResult = { granted ->
             if (granted) {
-                context.sendNotification(pendingIntent = pendingIntent)
+                sendNotification()
             }
         }
     )
@@ -61,6 +66,7 @@ fun ActionRoute(
             contactUri?.let {
                 context.callPhone(contactUri = it)
             }
+            vm.onActionCompleted()
         }
     )
 
@@ -109,6 +115,7 @@ fun ActionRoute(
                     buttonRotation.animateTo(
                         targetValue = buttonRotation.value + 360f
                     )
+                    vm.onActionCompleted()
                 }
                 ActionEffect.ShowContactChooser -> {
                     context.requestPermission(
@@ -130,7 +137,7 @@ fun ActionRoute(
                         context.requestPermission(
                             permission = Manifest.permission.POST_NOTIFICATIONS,
                             onPermissionGranted = {
-                                context.sendNotification(pendingIntent = pendingIntent)
+                                sendNotification()
                             },
                             onRequestPermission = {
                                 notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -141,10 +148,13 @@ fun ActionRoute(
                             }
                         )
                     } else {
-                        context.sendNotification(pendingIntent = pendingIntent)
+                        sendNotification()
                     }
                 }
-                ActionEffect.ShowToast -> Toast.makeText(context, "Action is Toast!", Toast.LENGTH_SHORT).show()
+                ActionEffect.ShowToast -> {
+                    Toast.makeText(context, "Action is Toast!", Toast.LENGTH_SHORT).show()
+                    vm.onActionCompleted()
+                }
             }
         }
     }

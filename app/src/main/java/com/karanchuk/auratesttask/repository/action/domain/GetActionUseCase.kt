@@ -16,17 +16,14 @@ interface GetActionUseCase {
 
     companion object {
         fun create(
-            actionRepository: ActionRepository,
         ): GetActionUseCase {
-            return GetActionUseCaseImpl(actionRepository)
+            return GetActionUseCaseImpl()
         }
     }
 }
 
 @Singleton
-internal class GetActionUseCaseImpl @Inject constructor(
-    private val actionRepository: ActionRepository,
-) : GetActionUseCase {
+internal class GetActionUseCaseImpl @Inject constructor() : GetActionUseCase {
 
     override suspend fun invoke(actions: List<DomainAction>, isOnline: Boolean,): DomainAction? {
         if (actions.isEmpty()) {
@@ -55,10 +52,6 @@ internal class GetActionUseCaseImpl @Inject constructor(
                     else -> null
                 }
             }
-
-        targetAction?.id?.let {
-            actionRepository.updateActionLastUsed(it)
-        }
 
         return targetAction
     }
