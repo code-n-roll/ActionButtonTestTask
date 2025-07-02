@@ -50,7 +50,7 @@ fun ActionRoute(
 
     fun sendNotification() {
         context.sendNotification(pendingIntent = pendingIntent)
-        vm.onActionCompleted()
+        vm.reduce(ActionUiEvent.ActionCompleted)
     }
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
@@ -68,7 +68,7 @@ fun ActionRoute(
             contactUri?.let {
                 context.callPhone(contactUri = it)
             }
-            vm.onActionCompleted()
+            vm.reduce(ActionUiEvent.ActionCompleted)
         }
     )
 
@@ -107,7 +107,7 @@ fun ActionRoute(
     )
 
     LaunchedEffect(arguments) {
-        vm.handleArguments(arguments)
+        vm.reduce(ActionUiEvent.ArgumentsReceived(arguments))
     }
 
     LaunchedEffect(vm.effects) {
@@ -117,7 +117,7 @@ fun ActionRoute(
                     buttonRotation.animateTo(
                         targetValue = buttonRotation.value + 360f
                     )
-                    vm.onActionCompleted()
+                    vm.reduce(ActionUiEvent.ActionCompleted)
                 }
                 ActionEffect.ShowContactChooser -> {
                     context.requestPermission(
@@ -155,7 +155,7 @@ fun ActionRoute(
                 }
                 ActionEffect.ShowToast -> {
                     Toast.makeText(context, "Action is Toast!", Toast.LENGTH_SHORT).show()
-                    vm.onActionCompleted()
+                    vm.reduce(ActionUiEvent.ActionCompleted)
                 }
             }
         }
@@ -164,6 +164,6 @@ fun ActionRoute(
     ActionScreen(
         state = uiState,
         rotation = buttonRotation.value,
-        onClick = vm::onButtonClick,
+        onClick = { vm.reduce(ActionUiEvent.ButtonClicked) },
     )
 }

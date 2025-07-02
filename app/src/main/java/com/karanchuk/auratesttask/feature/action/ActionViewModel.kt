@@ -21,6 +21,12 @@ import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
 
+sealed interface ActionUiEvent {
+    data object ButtonClicked : ActionUiEvent
+    data object ActionCompleted : ActionUiEvent
+    data class ArgumentsReceived(val bundle: Bundle?) : ActionUiEvent
+}
+
 data class ActionUiState(
     val isLoading: Boolean = false,
     val isError: Boolean = false,
@@ -105,14 +111,14 @@ class ActionViewModel @Inject constructor(
         }
     }
 
-    fun handleArguments(arguments: Bundle?) {
+    private fun handleArguments(arguments: Bundle?) {
         val isOpenContactChooser = arguments?.getBoolean(ActionScreenDestinationArgs.IS_OPEN_CONTACT_CHOOSER) ?: false
         if (isOpenContactChooser) {
             _effects.trySend(ActionEffect.ShowContactChooser)
         }
     }
 
-    fun onButtonClick() = viewModelScope.launch {
+    private fun onButtonClick() = viewModelScope.launch {
 //        _effects.trySend(ActionEffect.ShowNotification)
 //        _effects.trySend(ActionEffect.ShowContactChooser)
 //        _effects.trySend(ActionEffect.ShowToast)
@@ -148,11 +154,19 @@ class ActionViewModel @Inject constructor(
         }
     }
 
-    fun onActionCompleted() = viewModelScope.launch {
+    private fun onActionCompleted() = viewModelScope.launch {
         val currentActionId = _state.value.currentAction?.id
         currentActionId?.let {
             saveActionUsedUseCase.invoke(it)
         }
         _state.update { it.copy(currentAction = null) }
+    }
+
+    fun reduce(event: ActionUiEvent) {
+        when (event) {
+            ActionUiEvent.ButtonClicked -> onButtonClick()
+            ActionUiEvent.ActionCompleted -> onActionCompleted()
+            is ActionUiEvent.ArgumentsReceived -> handleArguments(event.bundle)
+        }
     }
 }
